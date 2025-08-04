@@ -81,8 +81,16 @@ try {
         break;
         
     case 'getAll':
-        $data = $payable->getAll();
-        echo json_encode($data);
+        try {
+            $data = $payable->getAll();
+            if ($data === false) {
+                echo json_encode(['success' => false, 'message' => 'Gagal mengambil data hutang']);
+            } else {
+                echo json_encode($data);
+            }
+        } catch (Exception $e) {
+            echo json_encode(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
+        }
         break;
         
     case 'getUnpaid':
@@ -101,6 +109,10 @@ try {
 }
 
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
+    echo json_encode([
+        'success' => false, 
+        'message' => 'Server error: ' . $e->getMessage(),
+        'error_details' => $e->getTraceAsString()
+    ]);
 }
 ?>

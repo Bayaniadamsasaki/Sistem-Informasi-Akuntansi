@@ -287,7 +287,6 @@
                                 <th>Jumlah</th>
                                 <th>Jatuh Tempo</th>
                                 <th>Status</th>
-                                <th>Referensi</th>
                                 <th>Keterangan</th>
                                 <th>Aksi</th>
                             </tr>
@@ -400,10 +399,6 @@
                             <span style="font-weight: 600 !important; color: #333 !important;"><strong>Status:</strong></span>
                             <span style="color: #000 !important;" id="p-status"></span>
                         </div>
-                        <div style="display: flex !important; justify-content: space-between !important; margin-bottom: 0.5rem !important; font-size: 14px !important;">
-                            <span style="font-weight: 600 !important; color: #333 !important;"><strong>Referensi:</strong></span>
-                            <span style="color: #000 !important;" id="p-reference"></span>
-                        </div>
                     </div>
                     
                     <!-- Total Hutang -->
@@ -497,32 +492,53 @@
         loadPayables();
         // Functions
         function loadPayables() {
+            console.log('Loading payables data...');
+            
             $.get('actions/payable_actions.php?action=getAll')
                 .done(function(response) {
+                    console.log('Raw response:', response);
+                    
                     try {
                         let payables;
                         if (typeof response === 'string') {
+                            console.log('Parsing string response');
                             payables = JSON.parse(response);
                         } else {
+                            console.log('Using object response');
                             payables = response;
+                        }
+                        
+                        console.log('Parsed payables:', payables);
+                        
+                        // Check if it's an error response
+                        if (payables && payables.success === false) {
+                            $('#payablesTableBody').html('<tr><td colspan="7" class="text-center text-danger">Error: ' + payables.message + '</td></tr>');
+                            return;
                         }
                         
                         // Check if it's an array (direct data) or an object with success property
                         if (Array.isArray(payables)) {
+                            console.log('Processing array data with', payables.length, 'items');
                             updateSummary(payables);
                             populateTable(payables);
-                        } else if (payables.success && payables.data) {
+                        } else if (payables && payables.success && payables.data) {
+                            console.log('Processing success response with data');
                             updateSummary(payables.data);
                             populateTable(payables.data);
                         } else {
-                            $('#payablesTableBody').html('<tr><td colspan="8" class="text-center text-danger">Format response tidak dikenal</td></tr>');
+                            console.log('Unknown response format:', payables);
+                            $('#payablesTableBody').html('<tr><td colspan="7" class="text-center text-danger">Format response tidak dikenal. Response: ' + JSON.stringify(payables) + '</td></tr>');
                         }
                     } catch (e) {
-                        $('#payablesTableBody').html('<tr><td colspan="8" class="text-center text-danger">Error parsing data: ' + e.message + '</td></tr>');
+                        console.error('Error parsing response:', e);
+                        console.log('Raw response that caused error:', response);
+                        $('#payablesTableBody').html('<tr><td colspan="7" class="text-center text-danger">Error parsing data: ' + e.message + '</td></tr>');
                     }
                 })
                 .fail(function(xhr, status, error) {
-                    $('#payablesTableBody').html('<tr><td colspan="8" class="text-center text-danger">Error loading data: ' + error + '</td></tr>');
+                    console.error('AJAX request failed:', status, error);
+                    console.log('XHR object:', xhr);
+                    $('#payablesTableBody').html('<tr><td colspan="7" class="text-center text-danger">Error loading data: ' + error + ' (Status: ' + status + ')</td></tr>');
                 });
         }
 
@@ -536,7 +552,7 @@
             $('#payablesTableBody').empty();
             
             if (payables.length === 0) {
-                $('#payablesTableBody').html('<tr><td colspan="8" class="text-center">Tidak ada data hutang</td></tr>');
+                $('#payablesTableBody').html('<tr><td colspan="7" class="text-center">Tidak ada data hutang</td></tr>');
                 return;
             }
             
@@ -544,7 +560,6 @@
             payables.forEach(function(item) {
                 const statusBadge = getStatusBadge(item.status, item.due_date);
                 const actions = getPayableActions(item);
-                const reference = item.purchase_ref ? 'Pembelian #' + item.purchase_ref : '-';
                 
                 const row = `
                     <tr>
@@ -553,7 +568,6 @@
                         <td class="text-right">${formatCurrency(item.amount)}</td>
                         <td>${formatDate(item.due_date)}</td>
                         <td class="text-center">${statusBadge}</td>
-                        <td>${reference}</td>
                         <td>${item.notes || '-'}</td>
                         <td class="text-center">${actions}</td>
                     </tr>
@@ -966,7 +980,6 @@
                             $('#p-supplier').text(payable.supplier_name || 'N/A');
                             $('#p-due-date').text(payable.due_date ? formatDate(payable.due_date) : 'Tidak ditentukan');
                             $('#p-amount').text(formatCurrency(payable.amount));
-                            $('#p-reference').text(payable.reference || 'N/A');
                             $('#p-notes').text(payable.notes || 'Tidak ada keterangan');
                             
                             // Format status

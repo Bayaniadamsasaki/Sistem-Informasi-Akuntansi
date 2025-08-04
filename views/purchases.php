@@ -16,6 +16,63 @@ $purchases = $purchaseController->getAllPurchases();
 $message = '';
 $messageType = '';
 
+// Add CSS for consistent Select2 styling
+echo '<style>
+.select2-container--bootstrap-5 .select2-selection--single {
+    height: calc(2.25rem + 2px) !important;
+    padding: 0.375rem 0.75rem !important;
+    border: 1px solid #ced4da !important;
+    border-radius: 0.375rem !important;
+}
+
+.select2-container--bootstrap-5 .select2-selection__rendered {
+    line-height: 1.5 !important;
+    padding: 0 !important;
+}
+
+.select2-container--bootstrap-5 .select2-selection__arrow {
+    height: calc(2.25rem + 2px) !important;
+    right: 3px !important;
+}
+
+.select2-dropdown {
+    border: 1px solid #ced4da !important;
+    border-radius: 0.375rem !important;
+}
+
+.select2-container--bootstrap-5.select2-container--focus .select2-selection--single {
+    border-color: #86b7fe !important;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+}
+
+.select2-product-result {
+    padding: 0.5rem !important;
+}
+
+.select2-product-result .product-name {
+    font-weight: 600 !important;
+    margin-bottom: 0.25rem !important;
+}
+
+.select2-product-result .product-details {
+    font-size: 0.875rem !important;
+    color: #6c757d !important;
+}
+
+/* Ensure consistent styling for all purchase items */
+.purchase-item {
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background-color: #f8f9fa;
+}
+
+.purchase-item:first-child {
+    background-color: #fff;
+}
+</style>';
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action']) && $_POST['action'] == 'add_purchase') {
         $supplierId = $_POST['supplier_id'];
@@ -658,76 +715,152 @@ if (isset($_GET['action']) && $_GET['action'] == 'view' && isset($_GET['id'])) {
 $(document).ready(function() {
     // Inisialisasi Select2 untuk dropdown produk
     function initializeProductSelect2() {
-        // Destroy existing Select2 first
+        console.log('Initializing Select2 for product dropdowns...');
+        
+        // Destroy existing Select2 instances first
         $('.product-select').each(function() {
             if ($(this).hasClass('select2-hidden-accessible')) {
-                $(this).select2('destroy');
+                console.log('Destroying existing Select2 on:', $(this).attr('id') || 'unnamed element');
+                try {
+                    $(this).select2('destroy');
+                } catch (error) {
+                    console.warn('Error destroying Select2:', error);
+                }
             }
         });
         
-        $('.product-select').select2({
-            theme: 'bootstrap-5',
-            placeholder: 'Cari produk berdasarkan nama, kode, atau kategori...',
-            allowClear: true,
-            width: '100%',
-            dropdownParent: $('#addPurchaseModal'),
-            matcher: function(params, data) {
-                // Jika tidak ada term pencarian, tampilkan semua opsi
-                if ($.trim(params.term) === '') {
-                    return data;
+        // Clear any existing Select2 containers
+        $('.select2-container').remove();
+        
+        // Initialize Select2 pada semua dropdown produk
+        $('.product-select').each(function(index) {
+            const $select = $(this);
+            const elementId = $select.attr('id') || ('product_select_' + index + '_' + Date.now());
+            $select.attr('id', elementId);
+            
+            console.log('Initializing Select2 on element:', elementId);
+            
+            try {
+                // Check if element is visible and in DOM
+                if (!$select.is(':visible') || !$.contains(document, $select[0])) {
+                    console.warn('Element not visible or not in DOM:', elementId);
+                    return;
                 }
-
-                // Lakukan pencarian case-insensitive pada teks option
-                var searchTerm = params.term.toLowerCase();
-                var optionText = data.text.toLowerCase();
                 
-                // Cari berdasarkan nama produk, kode, atau kategori
-                if (optionText.indexOf(searchTerm) > -1) {
-                    return data;
+                $select.select2({
+                    theme: 'bootstrap-5',
+                    placeholder: 'Pilih produk...',
+                    allowClear: true,
+                    width: '100%',
+                    dropdownParent: $('#addPurchaseModal'),
+                    escapeMarkup: function(markup) {
+                        return markup;
+                    },
+                    matcher: function(params, data) {
+                        // Jika tidak ada term pencarian, tampilkan semua opsi
+                        if ($.trim(params.term) === '') {
+                            return data;
+                        }
+
+                        // Lakukan pencarian case-insensitive pada teks option
+                        var searchTerm = params.term.toLowerCase();
+                        var optionText = data.text.toLowerCase();
+                        
+                        // Cari berdasarkan nama produk, kode, atau kategori
+                        if (optionText.indexOf(searchTerm) > -1) {
+                            return data;
+                        }
+
+                        // Return null jika tidak cocok
+                        return null;
+                    },
+                    templateResult: function(data) {
+                        if (data.loading) return data.text;
+                        
+                        // Parse informasi produk dari teks option
+                        var $option = $(data.element);
+                        if (!$option.val()) return $('<span>' + data.text + '</span>'); // Return placeholder
+                        
+                        var productInfo = data.text.split(' - ');
+                        if (productInfo.length < 4) return $('<span>' + data.text + '</span>');
+                        
+                        var name = productInfo[0];
+                        var code = productInfo[1].replace('Kode: ', '');
+                        var price = productInfo[2];
+                        var stock = productInfo[3];
+                        var additional = productInfo.length > 4 ? productInfo.slice(4).join(' - ') : '';
+                        
+                        // Template tampilan hasil pencarian
+                        var $result = $(
+                            '<div class="select2-product-result">' +
+                                '<div class="product-name fw-bold">' + name + '</div>' +
+                                '<div class="product-details text-muted small">' +
+                                    '<span class="me-2"><i class="fas fa-barcode"></i> ' + code + '</span>' +
+                                    '<span class="me-2">' + price + '</span>' +
+                                    '<span>' + stock + '</span>' +
+                                '</div>' +
+                                (additional ? '<div class="product-additional text-muted small">' + additional + '</div>' : '') +
+                            '</div>'
+                        );
+                        
+                        return $result;
+                    },
+                    templateSelection: function(data) {
+                        if (!data.id) return data.text;
+                        
+                        // Parse nama produk untuk tampilan seleksi
+                        var productName = data.text.split(' - ')[0];
+                        return productName;
+                    }
+                });
+                
+                console.log('Select2 initialized successfully on:', elementId);
+                
+                // Verify initialization
+                if ($select.hasClass('select2-hidden-accessible')) {
+                    console.log('✓ Select2 verification passed for:', elementId);
+                } else {
+                    console.warn('✗ Select2 verification failed for:', elementId);
                 }
-
-                // Return null jika tidak cocok
-                return null;
-            },
-            templateResult: function(data) {
-                if (data.loading) return data.text;
                 
-                // Parse informasi produk dari teks option
-                var $option = $(data.element);
-                if (!$option.val()) return data.text; // Return placeholder
-                
-                var productInfo = data.text.split(' - ');
-                if (productInfo.length < 4) return data.text;
-                
-                var name = productInfo[0];
-                var code = productInfo[1].replace('Kode: ', '');
-                var price = productInfo[2];
-                var stock = productInfo[3];
-                var additional = productInfo.length > 4 ? productInfo.slice(4).join(' - ') : '';
-                
-                // Template tampilan hasil pencarian
-                var $result = $(
-                    '<div class="select2-product-result">' +
-                        '<div class="product-name fw-bold">' + name + '</div>' +
-                        '<div class="product-details text-muted small">' +
-                            '<span class="me-2"><i class="fas fa-barcode"></i> ' + code + '</span>' +
-                            '<span class="me-2">' + price + '</span>' +
-                            '<span>' + stock + '</span>' +
-                        '</div>' +
-                        (additional ? '<div class="product-additional text-muted small">' + additional + '</div>' : '') +
-                    '</div>'
-                );
-                
-                return $result;
-            },
-            templateSelection: function(data) {
-                if (!data.id) return data.text;
-                
-                // Parse nama produk untuk tampilan seleksi
-                var productName = data.text.split(' - ')[0];
-                return productName;
+            } catch (error) {
+                console.error('Error initializing Select2 on element:', elementId, error);
+                // Fallback: use regular select if Select2 fails
+                $select.removeClass('select2-hidden-accessible');
             }
         });
+        
+        console.log('Select2 initialization completed for', $('.product-select').length, 'elements');
+        
+        // Final verification
+        const successCount = $('.product-select.select2-hidden-accessible').length;
+        const totalCount = $('.product-select').length;
+        console.log('Select2 success rate:', successCount + '/' + totalCount);
+        
+        if (successCount < totalCount) {
+            console.warn('Some Select2 initializations failed, will retry...');
+            // Retry failed ones after a delay
+            setTimeout(function() {
+                $('.product-select').not('.select2-hidden-accessible').each(function() {
+                    const $failedSelect = $(this);
+                    const failedId = $failedSelect.attr('id');
+                    console.log('Retrying Select2 for failed element:', failedId);
+                    
+                    try {
+                        $failedSelect.select2({
+                            theme: 'bootstrap-5',
+                            placeholder: 'Pilih produk...',
+                            allowClear: true,
+                            width: '100%',
+                            dropdownParent: $('#addPurchaseModal')
+                        });
+                        console.log('✓ Retry successful for:', failedId);
+                    } catch (retryError) {
+                        console.error('✗ Retry failed for:', failedId, retryError);
+                    }
+                });
+            }, 1000);
+        }
     }
     
     // Initialize Select2 untuk produk yang sudah ada
@@ -770,30 +903,105 @@ $(document).ready(function() {
     <?php endif; ?>
     
     $('#add_item').click(function() {
-        const template = $('.purchase-item:first').clone();
-        template.find('input, select').val('');
+        console.log('Adding new purchase item...');
+        
+        const template = $('.purchase-item:first').clone(true, true);
+        
+        // Clear semua values
+        template.find('input').val('');
+        template.find('select').val('').trigger('change');
         template.find('.subtotal').val('0');
         
+        // Destroy Select2 pada template clone jika ada
+        template.find('.product-select').each(function() {
+            if ($(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2('destroy');
+            }
+            $(this).removeClass('select2-hidden-accessible');
+        });
+        
+        // Remove any existing Select2 containers from template
+        template.find('.select2-container').remove();
+        
+        // Generate unique ID untuk Select2
+        const uniqueId = 'product_select_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        template.find('.product-select').attr('id', uniqueId);
+        console.log('Generated unique ID for new item:', uniqueId);
+        
+        // Add remove button jika belum ada
         if (!template.find('.remove-item').length) {
             template.append('<div class="col-12 mt-2"><button type="button" class="btn btn-sm btn-danger remove-item"><i class="fas fa-trash"></i> Hapus</button></div>');
         }
+        
+        // Append to container
         $('#purchase_items').append(template);
         
-        // Reinitialize Select2 untuk item baru
+        console.log('New item added, total items:', $('.purchase-item').length);
+        
+        // Initialize Select2 untuk semua dropdown produk (termasuk yang baru)
         setTimeout(function() {
+            console.log('Initializing Select2 for all items after adding new item...');
             initializeProductSelect2();
-        }, 200);
+            
+            // Double check - jika Select2 masih gagal, coba lagi dengan delay lebih lama
+            setTimeout(function() {
+                $('.product-select').each(function() {
+                    if (!$(this).hasClass('select2-hidden-accessible')) {
+                        console.log('Select2 not initialized on element:', $(this).attr('id'), 'trying again...');
+                        try {
+                            $(this).select2({
+                                theme: 'bootstrap-5',
+                                placeholder: 'Pilih produk...',
+                                allowClear: true,
+                                width: '100%',
+                                dropdownParent: $('#addPurchaseModal')
+                            });
+                        } catch (error) {
+                            console.error('Failed to initialize Select2 on retry:', error);
+                        }
+                    }
+                });
+            }, 500);
+        }, 100);
     });
     
     $(document).on('click', '.remove-item', function() {
-        $(this).closest('.purchase-item').remove();
+        const $item = $(this).closest('.purchase-item');
+        
+        // Destroy Select2 pada item yang akan dihapus
+        $item.find('.product-select').each(function() {
+            if ($(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2('destroy');
+            }
+        });
+        
+        // Remove item
+        $item.remove();
+        
+        // Recalculate total
         calculateTotal();
+        
+        console.log('Item removed, remaining items:', $('.purchase-item').length);
     });
     
     // Reset form ketika modal ditutup
     $('#addPurchaseModal').on('hidden.bs.modal', function() {
+        console.log('Modal hidden - resetting form');
+        
+        // Reset form
         $('form')[0].reset();
-        $('.product-select').val(null).trigger('change');
+        
+        // Destroy all Select2 instances
+        $('.product-select').each(function() {
+            if ($(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2('destroy');
+            }
+        });
+        
+        // Clear Select2 containers
+        $('.select2-container').remove();
+        
+        // Reset values
         $('.subtotal').val('0');
         $('#total_amount').val('0');
         
@@ -808,10 +1016,11 @@ $(document).ready(function() {
         firstItem.find('input, select').val('');
         firstItem.find('.subtotal').val('0');
         
-        // Reinitialize Select2
+        // Reinitialize Select2 untuk item pertama
         setTimeout(function() {
+            console.log('Reinitializing Select2 after modal reset');
             initializeProductSelect2();
-        }, 200);
+        }, 300);
     });
     
     // Validasi form sebelum submit
@@ -857,16 +1066,23 @@ $(document).ready(function() {
     });
     
     $(document).on('change', '.product-select', function() {
-        // Skip jika ini adalah event dari Select2
-        if ($(this).hasClass('select2-hidden-accessible')) {
-            return;
-        }
+        console.log('Product select changed:', $(this).attr('id'));
         
+        // Handle both Select2 and regular select change
         const selectedOption = $(this).find('option:selected');
         const price = selectedOption.data('price');
         const row = $(this).closest('.purchase-item');
-        row.find('.price-input').val(price);
-        calculateSubtotal(row);
+        
+        if (price) {
+            row.find('.price-input').val(price);
+            calculateSubtotal(row);
+            console.log('Price set to:', price, 'for row');
+        }
+        
+        // Skip jika ini adalah event dari Select2 (akan ditangani oleh select2:select)
+        if ($(this).hasClass('select2-hidden-accessible')) {
+            return;
+        }
     });
     
     $(document).on('input', '.quantity-input, .price-input', function() {
@@ -1013,11 +1229,44 @@ $(document).ready(function() {
     
     // Reload suppliers ketika modal dibuka (untuk data terbaru)
     $('#addPurchaseModal').on('show.bs.modal', function() {
+        console.log('Modal opening - loading suppliers and preparing for Select2');
         loadPurchaseSuppliers();
+    });
+    
+    // Initialize Select2 ketika modal sudah sepenuhnya terbuka
+    $('#addPurchaseModal').on('shown.bs.modal', function() {
+        console.log('Modal fully opened - initializing Select2');
         
-        // Initialize Select2 ketika modal dibuka
+        // Ensure DOM is ready
         setTimeout(function() {
+            console.log('DOM ready - initializing Select2 for all product dropdowns');
             initializeProductSelect2();
+            
+            // Additional verification after a delay
+            setTimeout(function() {
+                var uninitializedSelects = $('.product-select').not('.select2-hidden-accessible');
+                if (uninitializedSelects.length > 0) {
+                    console.warn('Found uninitialized selects after modal open, trying again...', uninitializedSelects.length);
+                    uninitializedSelects.each(function() {
+                        var $select = $(this);
+                        var selectId = $select.attr('id') || 'unnamed';
+                        console.log('Force initializing Select2 for:', selectId);
+                        
+                        try {
+                            $select.select2({
+                                theme: 'bootstrap-5',
+                                placeholder: 'Pilih produk...',
+                                allowClear: true,
+                                width: '100%',
+                                dropdownParent: $('#addPurchaseModal')
+                            });
+                            console.log('✓ Force initialization successful for:', selectId);
+                        } catch (error) {
+                            console.error('✗ Force initialization failed for:', selectId, error);
+                        }
+                    });
+                }
+            }, 1000);
         }, 300);
     });
 

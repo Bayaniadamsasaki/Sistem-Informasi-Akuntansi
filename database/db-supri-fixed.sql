@@ -349,7 +349,6 @@ UPDATE `payables` SET `payment_date` = '2024-02-28 10:30:00' WHERE `status` = 'p
 -- ✓ Receivables Management (receivables) - Piutang Pelanggan
 -- ✓ Payables Management (payables) - Hutang Supplier
 -- ✓ Accounting System (accounts, journals, journal_details)
--- 
 -- Semua tabel telah terintegrasi dengan foreign key constraints
 -- dan dilengkapi dengan sample data untuk testing
 -- --------------------------------------------------------

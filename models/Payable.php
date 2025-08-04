@@ -10,13 +10,12 @@ class Payable {
 
     // Create new payable record
     public function create($data) {
-        $sql = "INSERT INTO {$this->table} (supplier_id, purchase_id, amount, date, due_date, status, notes, created_at) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, NOW())";
+        $sql = "INSERT INTO {$this->table} (supplier_id, amount, date, due_date, status, notes, created_at) 
+                VALUES (?, ?, ?, ?, ?, ?, NOW())";
         $stmt = $this->conn->prepare($sql);
         
         return $stmt->execute([
             $data['supplier_id'],
-            $data['purchase_id'] ?? null,
             $data['amount'],
             $data['date'] ?? date('Y-m-d'),
             $data['due_date'] ?? null,
@@ -27,10 +26,9 @@ class Payable {
 
     // Get all payables
     public function getAll() {
-        $sql = "SELECT p.*, s.name as supplier_name, pur.id as purchase_ref
+        $sql = "SELECT p.*, s.name as supplier_name
                 FROM {$this->table} p 
                 LEFT JOIN suppliers s ON p.supplier_id = s.id 
-                LEFT JOIN purchases pur ON p.purchase_id = pur.id
                 ORDER BY p.date DESC, p.id DESC";
         $stmt = $this->conn->query($sql);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -132,7 +130,6 @@ class Payable {
     public function update($id, $data) {
         $sql = "UPDATE {$this->table} SET 
                 supplier_id = ?, 
-                purchase_id = ?,
                 amount = ?, 
                 date = ?, 
                 due_date = ?, 
@@ -143,7 +140,6 @@ class Payable {
         
         return $stmt->execute([
             $data['supplier_id'],
-            $data['purchase_id'] ?? null,
             $data['amount'],
             $data['date'],
             $data['due_date'],
