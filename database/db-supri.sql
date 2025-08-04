@@ -177,6 +177,14 @@ CREATE TABLE `purchases` (
   CONSTRAINT `purchases_ibfk_1` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Data dummy untuk tabel purchases
+INSERT INTO `purchases` (`date`, `supplier_id`, `total`, `payment_method`, `status`) VALUES
+('2024-03-01 09:00:00', 1, 1500000, 'cash', 'completed'),
+('2024-03-02 10:30:00', 2, 2500000, 'credit', 'completed'),
+('2024-03-03 14:15:00', 1, 1800000, 'cash', 'completed'),
+('2024-03-04 11:45:00', 3, 3200000, 'credit', 'completed'),
+('2024-03-05 16:20:00', 2, 2100000, 'cash', 'completed');
+
 -- --------------------------------------------------------
 
 -- Struktur tabel untuk tabel `purchase_details`
@@ -195,71 +203,6 @@ CREATE TABLE `purchase_details` (
   CONSTRAINT `purchase_details_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- --------------------------------------------------------
-
--- Struktur tabel untuk tabel `receivables`
-DROP TABLE IF EXISTS `receivables`;
-CREATE TABLE `receivables` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `customer_id` int(11) NOT NULL,
-  `amount` decimal(10,2) NOT NULL,
-  `date` datetime NOT NULL,
-  `due_date` date NOT NULL,
-  `payment_date` datetime DEFAULT NULL,
-  `status` enum('unpaid','paid','Sebagian') NOT NULL DEFAULT 'unpaid',
-  `notes` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `customer_id` (`customer_id`),
-  CONSTRAINT `receivables_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- --------------------------------------------------------
-
--- Struktur tabel untuk tabel `receivable_details`
-DROP TABLE IF EXISTS `receivable_details`;
-CREATE TABLE `receivable_details` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `receivable_id` int(11) NOT NULL,
-  `product_id` int(11) NOT NULL,
-  `quantity` int(11) NOT NULL,
-  `price` decimal(10,2) NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `receivable_id` (`receivable_id`),
-  KEY `product_id` (`product_id`),
-  CONSTRAINT `receivable_details_ibfk_1` FOREIGN KEY (`receivable_id`) REFERENCES `receivables` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `receivable_details_ibfk_2` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- --------------------------------------------------------
-
--- Struktur tabel untuk tabel `debts`
-DROP TABLE IF EXISTS `debts`;
-CREATE TABLE `debts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `supplier_id` int(11) NOT NULL,
-  `amount` decimal(10,2) NOT NULL,
-  `date` date NOT NULL,
-  `due_date` date NOT NULL,
-  `payment_date` date DEFAULT NULL,
-  `status` enum('unpaid','partial','paid') NOT NULL DEFAULT 'unpaid',
-  `notes` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `supplier_id` (`supplier_id`),
-  CONSTRAINT `debts_ibfk_1` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Data dummy untuk tabel purchases
-INSERT INTO `purchases` (`date`, `supplier_id`, `total`, `payment_method`, `status`) VALUES
-('2024-03-01 09:00:00', 1, 1500000, 'cash', 'completed'),
-('2024-03-02 10:30:00', 2, 2500000, 'credit', 'completed'),
-('2024-03-03 14:15:00', 1, 1800000, 'cash', 'completed'),
-('2024-03-04 11:45:00', 3, 3200000, 'credit', 'completed'),
-('2024-03-05 16:20:00', 2, 2100000, 'cash', 'completed');
-
 -- Data dummy untuk tabel purchase_details
 INSERT INTO `purchase_details` (`purchase_id`, `product_id`, `quantity`, `price`) VALUES
 (1, 1, 50, 15000),  -- Beras 50kg @15.000
@@ -272,27 +215,6 @@ INSERT INTO `purchase_details` (`purchase_id`, `product_id`, `quantity`, `price`
 (4, 3, 50, 25000),  -- Minyak Goreng 50 liter @25.000
 (5, 4, 30, 30000),  -- Tepung Terigu 30kg @30.000
 (5, 5, 40, 18000);  -- Telur 40kg @18.000
-
--- Data dummy untuk tabel receivables
-INSERT INTO `receivables` (`customer_id`, `amount`, `date`, `due_date`, `payment_date`, `status`, `notes`) VALUES
-(1, 2500000, '2024-03-01 08:30:00', '2024-04-01', '2024-03-15 10:00:00', 'Sebagian', 'Pembayaran pertama'),
-(2, 1800000, '2024-03-02 09:45:00', '2024-04-02', '2024-03-02 09:45:00', 'paid', 'Lunas'),
-(3, 3200000, '2024-03-03 10:15:00', '2024-04-03', '2024-03-20 14:30:00', 'Sebagian', 'Pembayaran pertama'),
-(1, 2100000, '2024-03-04 11:30:00', '2024-04-04', NULL, 'unpaid', 'Belum dibayar'),
-(2, 2800000, '2024-03-05 14:20:00', '2024-04-05', '2024-03-05 14:20:00', 'paid', 'Lunas');
-
--- Data dummy untuk tabel receivable_details
-INSERT INTO `receivable_details` (`receivable_id`, `product_id`, `quantity`, `price`) VALUES
-(1, 1, 100, 15000),  -- Beras 100kg @15.000
-(1, 2, 50, 20000),   -- Gula 50kg @20.000
-(2, 3, 60, 25000),   -- Minyak Goreng 60 liter @25.000
-(2, 4, 40, 30000),   -- Tepung Terigu 40kg @30.000
-(3, 1, 120, 15000),  -- Beras 120kg @15.000
-(3, 5, 70, 18000),   -- Telur 70kg @18.000
-(4, 2, 90, 20000),   -- Gula 90kg @20.000
-(4, 3, 80, 25000),   -- Minyak Goreng 80 liter @25.000
-(5, 4, 60, 30000),   -- Tepung Terigu 60kg @30.000
-(5, 5, 80, 18000);   -- Telur 80kg @18.000
 
 -- --------------------------------------------------------
 
@@ -343,9 +265,10 @@ CREATE TABLE IF NOT EXISTS `journal_details` (
 
 -- Data dummy untuk modal awal
 INSERT INTO journals (`date`, `description`) VALUES ('2024-01-01 08:00:00', 'Setoran Modal Awal');
+
 -- Ambil id jurnal terakhir (misal id=1 jika ini entry pertama)
 INSERT INTO journal_details (`journal_id`, `account_id`, `position`, `amount`) VALUES
-(1, 1, 'debit', 150000000), -- 101 Kas
+(1, 1, 'debit', 150000000),  -- 101 Kas
 (1, 4, 'kredit', 150000000); -- 301 Modal
 
 -- --------------------------------------------------------
